@@ -29,6 +29,15 @@
     .note { color:#aab8c2; font-size:11px; line-height:1.5; margin:9px 0; }
     #status { font-size:12px; min-height:34px; color:#b7d9ec; margin-top:10px; line-height:1.4; }
     .warning { border-left:3px solid #d59b42; padding:8px 10px; background:#2a2b28; color:#e6d8bd; font-size:11px; line-height:1.5; margin-top:13px; }
+    details.workflow { margin-top:14px; border:1px solid #435462; border-radius:6px; background:#15212a; }
+    details.workflow summary { cursor:pointer; padding:11px; color:#e7f0f5; font-size:12px; font-weight:700; }
+    .workflow-content { padding:0 11px 12px; color:#c2ced6; font-size:11px; line-height:1.55; }
+    .workflow-content h3 { color:#e7f0f5; font-size:12px; margin:12px 0 5px; }
+    .workflow-content ol { padding-left:18px; margin:6px 0 10px; }
+    .workflow-content li { margin:5px 0; }
+    .workflow-content code { color:#d7eaff; overflow-wrap:anywhere; }
+    .workflow-content a { color:#83caff; }
+    .workflow-callout { border-left:3px solid #d59b42; padding:7px 9px; background:#2a2b28; color:#e6d8bd; margin:9px 0; }
     .footer { color:#718391; font-size:10px; margin-top:16px; }
     #splash { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:24px; background:linear-gradient(135deg,rgba(12,22,31,.98),rgba(27,50,66,.97)); }
     #splash .panel { width:min(560px,100%); padding:30px; border:1px solid #536b7c; border-radius:12px; background:#192833; box-shadow:0 20px 70px #0009; }
@@ -80,6 +89,32 @@
     <button id="jsonBtn" disabled>Download placement JSON</button>
     <div id="status">Choose a GLB file to begin.</div>
     <div class="warning"><strong>ArcGIS Pro note:</strong> the JSON is a placement sidecar only. It is not embedded in the GLB, and ArcGIS Pro will not automatically apply it. Establish the GLB's local origin and axis convention before calculating Pro translation/rotation offsets. Do not enter latitude/longitude as XY offsets. This tool does not create an SLPK.</div>
+    <details class="workflow">
+      <summary>ArcGIS Pro: geolocate and create an SLPK</summary>
+      <div class="workflow-content">
+        <p>Use this workflow to transfer the position set above into ArcGIS Pro. The GLB and JSON are a pair: the GLB contains the model geometry; the JSON contains the placement values.</p>
+        <h3>Part A — Prepare the model here</h3>
+        <ol>
+          <li>Load your <strong>.glb</strong> and set its latitude and longitude. You can click the globe to set the horizontal location.</li>
+          <li>Enter the model's <strong>ellipsoidal height</strong>, heading and scale. The height field is WGS 84 ellipsoidal height, <strong>not AHD</strong> and not height above ground.</li>
+          <li>Check the preview, then select <strong>Download original GLB</strong> and <strong>Download placement JSON</strong>. Keep both files together.</li>
+        </ol>
+        <h3>Part B — Create the SLPK in ArcGIS Pro 3.7</h3>
+        <ol>
+          <li>Download the helper script: <a href="https://raw.githubusercontent.com/virtual-merri/VM3D-Model-Positioner/main/ArcGISPro/create_slpk_from_positioner.py" target="_blank" rel="noopener">create_slpk_from_positioner.py</a>. Save it somewhere accessible from your computer.</li>
+          <li>Open <strong>ArcGIS Pro Python Command Prompt</strong> (from the ArcGIS Pro program group).</li>
+          <li>Run the script with the three file paths below, replacing the example paths with your own:
+            <p><code>python "C:\path\create_slpk_from_positioner.py" "C:\path\model.glb" "C:\path\model_placement.json" "C:\path\model.slpk"</code></p>
+          </li>
+          <li>The script reads the JSON, converts the WGS 84 latitude/longitude to Web Mercator metres for the import translation, imports the GLB as a 3D object feature class, and attempts to create a WGS 84 3D Object Scene Layer Package. It also retains a working file geodatabase beside the SLPK.</li>
+          <li>In ArcGIS Pro, add the resulting <strong>.slpk</strong> to a <strong>WGS 84 Global Scene</strong>. Zoom to the layer and check its location, height, orientation, scale and textures against known reference data before using or publishing it.</li>
+        </ol>
+        <div class="workflow-callout"><strong>Important — this is an initial test workflow, not a guaranteed one-click conversion.</strong> It assumes the GLB origin (0,0,0) is the intended insertion point, the model uses metres, and its axis convention is compatible with ArcGIS Pro's import. The script supports heading only; set pitch and roll to 0 or bake those rotations into the model before import. A displaced model origin can cause a positional error even when the coordinates are correct.</div>
+        <p><strong>Do not enter latitude/longitude into ArcGIS Pro's XY Offset fields.</strong> Those offsets are linear translations. This helper converts the horizontal location to projected metres, but the model-origin assumption still needs to be true.</p>
+        <p>For the global scene output, the script requests WGS 84 3D coordinates (EPSG:4979). Confirm vertical datum handling in your Pro project: the positioner's height is ellipsoidal and is not automatically an AHD height.</p>
+        <p>Esri references: <a href="https://pro.arcgis.com/en/pro-app/3.7/tool-reference/data-management/import-3d-objects.htm" target="_blank" rel="noopener">Import 3D Objects</a> · <a href="https://pro.arcgis.com/en/pro-app/3.7/tool-reference/data-management/create-3d-object-scene-layer-package.htm" target="_blank" rel="noopener">Create 3D Object Scene Layer Package</a>.</p>
+      </div>
+    </details>
     <div class="footer">VM3D Model Positioner · WGS 84 globe preview · <span id="footerBuild">Build information loading…</span></div>
   </aside>
   <div id="cesiumContainer"></div>
