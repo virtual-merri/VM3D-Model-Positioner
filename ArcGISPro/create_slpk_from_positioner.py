@@ -125,15 +125,28 @@ def main():
                 arcpy.management.AddField(feature_class, name, field_type)
 
     update_fields = [item[0] for item in fields]
-    with arcpy.da.UpdateCursor(feature_class, update_fields) as rows:
-        for row in rows:
-            row[0] = os.path.basename(glb)
-            row[1] = lat
-            row[2] = lon
-            row[3] = height
-            row[4] = heading
-            row[5] = scale
-            rows.updateRow(row)
+
+    # 3D Object feature classes require edits to occur inside an edit session.
+    # The feature class is in the file geodatabase created above.
+    editor = arcpy.da.Editor(gdb)
+    editor.startEditing(False, False)
+    editor.startOperation()
+    try:
+        with arcpy.da.UpdateCursor(feature_class, update_fields) as rows:
+            for row in rows:
+                row[0] = os.path.basename(glb)
+                row[1] = lat
+                row[2] = lon
+                row[3] = height
+                row[4] = heading
+                row[5] = scale
+                rows.updateRow(row)
+        editor.stopOperation()
+        editor.stopEditing(True)
+    except Exception:
+        editor.abortOperation()
+        editor.stopEditing(False)
+        raise
 
     arcpy.AddMessage("Creating WGS 84 3D Object Scene Layer Package...")
     arcpy.management.Create3DObjectSceneLayerPackage(
