@@ -76,7 +76,8 @@ def main():
     # WGS 1984 Web Mercator (metres). Convert the target WGS84 location accordingly.
     sr_3857 = arcpy.SpatialReference(3857)
     sr_4326 = arcpy.SpatialReference(4326)
-    sr_4979 = arcpy.SpatialReference(4979)
+    # Match the target ArcGIS Online scene, which reports WKID 3857.
+    sr_4979 = arcpy.SpatialReference(3857)
     target_wgs84 = arcpy.PointGeometry(arcpy.Point(lon, lat), sr_4326)
     target_mercator = target_wgs84.projectAs(sr_3857)
     target_x = target_mercator.firstPoint.X
