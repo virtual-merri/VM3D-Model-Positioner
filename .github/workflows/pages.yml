@@ -23,6 +23,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Generate build metadata
+        shell: bash
+        run: |
+          BUILD_TIME="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+          printf '{"buildNumber":"%s","buildDateTime":"%s","commit":"%s"}\n' "$GITHUB_RUN_NUMBER" "$BUILD_TIME" "$GITHUB_SHA" > build-info.json
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
