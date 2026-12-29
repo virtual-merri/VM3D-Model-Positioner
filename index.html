@@ -262,7 +262,7 @@
     const url = URL.createObjectURL(selectedFile);
     const a = document.createElement("a");
     a.href = url;
-    a.download = selectedFile.name;
+    a.download = "model.glb";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
@@ -295,7 +295,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = selectedFile.name.replace(/\.glb$/i, "") + "_placement.json";
+      a.download = "model_placement.json";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       status("Placement JSON exported. Remember: it is a sidecar, not embedded georeferencing.");
