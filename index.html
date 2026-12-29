@@ -29,11 +29,26 @@
     .note { color:#aab8c2; font-size:11px; line-height:1.5; margin:9px 0; }
     #status { font-size:12px; min-height:34px; color:#b7d9ec; margin-top:10px; line-height:1.4; }
     .warning { border-left:3px solid #d59b42; padding:8px 10px; background:#2a2b28; color:#e6d8bd; font-size:11px; line-height:1.5; margin-top:13px; }
-    .footer { color:#718391; font-size:10px; margin-top:16px; }\n    #splash { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:24px; background:linear-gradient(135deg,rgba(12,22,31,.98),rgba(27,50,66,.97)); }\n    #splash .panel { width:min(560px,100%); padding:30px; border:1px solid #536b7c; border-radius:12px; background:#192833; box-shadow:0 20px 70px #0009; }\n    #splash h1 { margin:0 0 10px; font-size:26px; }\n    #splash p { color:#b9c8d2; font-size:13px; line-height:1.6; }\n    #buildMeta { color:#8fa5b4; font-size:11px; margin-top:18px; }
+    .footer { color:#718391; font-size:10px; margin-top:16px; }
+    #splash { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:24px; background:linear-gradient(135deg,rgba(12,22,31,.98),rgba(27,50,66,.97)); }
+    #splash .panel { width:min(560px,100%); padding:30px; border:1px solid #536b7c; border-radius:12px; background:#192833; box-shadow:0 20px 70px #0009; }
+    #splash h1 { margin:0 0 10px; font-size:26px; }
+    #splash p { color:#b9c8d2; font-size:13px; line-height:1.6; }
+    #buildMeta { color:#8fa5b4; font-size:11px; margin-top:18px; }
     @media(max-width:760px) { main { grid-template-columns:1fr; grid-template-rows:auto 1fr; height:auto; min-height:calc(100vh - 58px); } aside { max-height:48vh; border-right:0; border-bottom:1px solid #33424e; } #cesiumContainer { height:52vh; } }
   </style>
 </head>
 <body>
+
+<div id="splash">
+  <div class="panel">
+    <h1>VM3D Model Positioner</h1>
+    <p>A standalone tool for previewing and positioning 3D GLB models on a WGS 84 globe before preparing them for an ArcGIS workflow.</p>
+    <p>Load a GLB, set its latitude, longitude, elevation, orientation and scale, then export the original model with a placement JSON sidecar.</p>
+    <button id="enterApp">Open positioner</button>
+    <div id="buildMeta">Build information loading…</div>
+  </div>
+</div>
 <header><strong>VM3D Model Positioner</strong><span>Standalone GLB placement preview</span></header>
 <main>
   <aside>
@@ -72,7 +87,12 @@
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
-  const status = (message) => { $("status").textContent = message; };\n  $("enterApp").addEventListener("click", () => { $("splash").style.display = "none"; });\n  fetch("build-info.json?cache=" + Date.now()).then(r => { if (!r.ok) throw new Error("Build metadata unavailable"); return r.json(); }).then(info => {\n    const label = "Build " + info.buildNumber + " · " + info.buildDateTime;\n    $("buildMeta").textContent = label; $("footerBuild").textContent = label;\n  }).catch(() => { $("buildMeta").textContent = "Build metadata unavailable"; $("footerBuild").textContent = "Build metadata unavailable"; });
+  const status = (message) => { $("status").textContent = message; };
+  $("enterApp").addEventListener("click", () => { $("splash").style.display = "none"; });
+  fetch("build-info.json?cache=" + Date.now()).then(r => { if (!r.ok) throw new Error("Build metadata unavailable"); return r.json(); }).then(info => {
+    const label = "Build " + info.buildNumber + " · " + info.buildDateTime;
+    $("buildMeta").textContent = label; $("footerBuild").textContent = label;
+  }).catch(() => { $("buildMeta").textContent = "Build metadata unavailable"; $("footerBuild").textContent = "Build metadata unavailable"; });
   let selectedFile = null;
   let model = null;
   let modelUrl = null;
@@ -220,7 +240,8 @@
         schema: "vm3d-model-positioner/1.0",
         sourceFile: selectedFile.name,
         horizontalCoordinateSystem: "WGS 84 (EPSG:4326)",
-        verticalReference: "WGS 84 ellipsoidal height",\n        modelOriginAssumption: "The GLB model origin (0,0,0) is the intended insertion point; adjust the source model origin before using the ArcGIS Pro SLPK script if this is not true.",
+        verticalReference: "WGS 84 ellipsoidal height",
+        modelOriginAssumption: "The GLB model origin (0,0,0) is the intended insertion point; adjust the source model origin before using the ArcGIS Pro SLPK script if this is not true.",
         placement: {
           latitudeDegrees: p.latitude,
           longitudeDegrees: p.longitude,
