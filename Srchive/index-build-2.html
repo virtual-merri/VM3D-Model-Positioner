@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VM3D Model Positioner</title>
+  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Widgets/widgets.css">
+  <script>window.CESIUM_BASE_URL = "https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/";</script>
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/Cesium.js"></script>
+  <style>
+    :root { color-scheme: dark; font-family: Inter,Segoe UI,Arial,sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #111820; color: #eef3f7; }
+    header { height: 58px; display:flex; align-items:center; padding:0 18px; background:#17232d; border-bottom:1px solid #33424e; gap:12px; }
+    header strong { font-size:17px; letter-spacing:.2px; }
+    header span { color:#9fb0bd; font-size:12px; }
+    main { display:grid; grid-template-columns:320px 1fr; height:calc(100vh - 58px); min-height:500px; }
+    aside { padding:16px; overflow:auto; background:#1b2731; border-right:1px solid #33424e; }
+    #cesiumContainer { min-width:0; min-height:0; }
+    h2 { font-size:13px; text-transform:uppercase; letter-spacing:.8px; color:#9fb0bd; margin:18px 0 10px; }
+    h2:first-child { margin-top:0; }
+    label { display:block; font-size:12px; color:#c2ced6; margin:9px 0 4px; }
+    input[type=number], input[type=file] { width:100%; border:1px solid #435462; border-radius:5px; padding:8px; background:#101920; color:#f5f8fa; }
+    input[type=file] { font-size:11px; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    button { border:0; border-radius:5px; padding:10px 11px; color:white; background:#2675a9; cursor:pointer; font-weight:600; width:100%; margin-top:9px; }
+    button.secondary { background:#435462; }
+    button:disabled { opacity:.4; cursor:not-allowed; }
+    .note { color:#aab8c2; font-size:11px; line-height:1.5; margin:9px 0; }
+    #status { font-size:12px; min-height:34px; color:#b7d9ec; margin-top:10px; line-height:1.4; }
+    .warning { border-left:3px solid #d59b42; padding:8px 10px; background:#2a2b28; color:#e6d8bd; font-size:11px; line-height:1.5; margin-top:13px; }
+    .footer { color:#718391; font-size:10px; margin-top:16px; }\n    #splash { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:24px; background:linear-gradient(135deg,rgba(12,22,31,.98),rgba(27,50,66,.97)); }\n    #splash .panel { width:min(560px,100%); padding:30px; border:1px solid #536b7c; border-radius:12px; background:#192833; box-shadow:0 20px 70px #0009; }\n    #splash h1 { margin:0 0 10px; font-size:26px; }\n    #splash p { color:#b9c8d2; font-size:13px; line-height:1.6; }\n    #buildMeta { color:#8fa5b4; font-size:11px; margin-top:18px; }
+    @media(max-width:760px) { main { grid-template-columns:1fr; grid-template-rows:auto 1fr; height:auto; min-height:calc(100vh - 58px); } aside { max-height:48vh; border-right:0; border-bottom:1px solid #33424e; } #cesiumContainer { height:52vh; } }
+  </style>
+</head>
+<body>
+<header><strong>VM3D Model Positioner</strong><span>Standalone GLB placement preview</span></header>
+<main>
+  <aside>
+    <h2>1. Load model</h2>
+    <label for="modelFile">Local GLB file</label>
+    <input id="modelFile" type="file" accept=".glb,model/gltf-binary">
+    <p class="note">The model is loaded in this browser. Large models may take a little while to display.</p>
+
+    <h2>2. Position</h2>
+    <div class="grid2">
+      <div><label for="lat">Latitude (°)</label><input id="lat" type="number" step="0.000001" value="-37.766000"></div>
+      <div><label for="lon">Longitude (°)</label><input id="lon" type="number" step="0.000001" value="144.963000"></div>
+    </div>
+    <label for="height">Elevation — WGS 84 ellipsoid (m)</label>
+    <input id="height" type="number" step="0.1" value="0">
+    <p class="note">Tip: click the globe to set latitude and longitude. Elevation is ellipsoidal height, not ground-relative height or AHD.</p>
+
+    <h2>3. Orientation and scale</h2>
+    <div class="grid2">
+      <div><label for="heading">Heading (°)</label><input id="heading" type="number" step="0.1" value="0"></div>
+      <div><label for="pitch">Pitch (°)</label><input id="pitch" type="number" step="0.1" value="0"></div>
+      <div><label for="roll">Roll (°)</label><input id="roll" type="number" step="0.1" value="0"></div>
+      <div><label for="scale">Scale</label><input id="scale" type="number" min="0.000001" step="0.1" value="1"></div>
+    </div>
+    <button id="applyBtn" class="secondary">Apply placement</button>
+
+    <h2>4. Export</h2>
+    <button id="glbBtn" disabled>Download original GLB</button>
+    <button id="jsonBtn" disabled>Download placement JSON</button>
+    <div id="status">Choose a GLB file to begin.</div>
+    <div class="warning"><strong>ArcGIS Pro note:</strong> the JSON is a placement sidecar only. It is not embedded in the GLB, and ArcGIS Pro will not automatically apply it. Establish the GLB's local origin and axis convention before calculating Pro translation/rotation offsets. Do not enter latitude/longitude as XY offsets. This tool does not create an SLPK.</div>
+    <div class="footer">VM3D Model Positioner · WGS 84 globe preview · <span id="footerBuild">Build information loading…</span></div>
+  </aside>
+  <div id="cesiumContainer"></div>
+</main>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const status = (message) => { $("status").textContent = message; };\n  $("enterApp").addEventListener("click", () => { $("splash").style.display = "none"; });\n  fetch("build-info.json?cache=" + Date.now()).then(r => { if (!r.ok) throw new Error("Build metadata unavailable"); return r.json(); }).then(info => {\n    const label = "Build " + info.buildNumber + " · " + info.buildDateTime;\n    $("buildMeta").textContent = label; $("footerBuild").textContent = label;\n  }).catch(() => { $("buildMeta").textContent = "Build metadata unavailable"; $("footerBuild").textContent = "Build metadata unavailable"; });
+  let selectedFile = null;
+  let model = null;
+  let modelUrl = null;
+  let viewer;
+
+  try {
+    viewer = new Cesium.Viewer("cesiumContainer", {
+      baseLayer: false,
+      terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+      animation: false,
+      timeline: false,
+      geocoder: false,
+      homeButton: true,
+      sceneModePicker: false,
+      navigationHelpButton: false,
+      baseLayerPicker: false,
+      fullscreenButton: true,
+      infoBox: false,
+      selectionIndicator: false
+    });
+    viewer.imageryLayers.addImageryProvider(new Cesium.OpenStreetMapImageryProvider({
+      url: "https://tile.openstreetmap.org/"
+    }));
+    viewer.camera.setView({
+      destination: Cesium.Cartesian3.fromDegrees(144.963, -37.766, 18000)
+    });
+  } catch (error) {
+    status("Could not initialise the 3D globe: " + error.message);
+    return;
+  }
+
+  function numberValue(id) {
+    const value = Number($(id).value);
+    if (!Number.isFinite(value)) throw new Error("Please enter a valid number for " + id + ".");
+    return value;
+  }
+
+  function placement() {
+    const latitude = numberValue("lat");
+    const longitude = numberValue("lon");
+    const elevation = numberValue("height");
+    const heading = numberValue("heading");
+    const pitch = numberValue("pitch");
+    const roll = numberValue("roll");
+    const scale = numberValue("scale");
+    if (latitude < -90 || latitude > 90) throw new Error("Latitude must be between -90 and 90 degrees.");
+    if (longitude < -180 || longitude > 180) throw new Error("Longitude must be between -180 and 180 degrees.");
+    if (scale <= 0) throw new Error("Scale must be greater than zero.");
+    return { latitude, longitude, elevation, heading, pitch, roll, scale };
+  }
+
+  function makeModelMatrix(p) {
+    const position = Cesium.Cartesian3.fromDegrees(p.longitude, p.latitude, p.elevation);
+    const hpr = new Cesium.HeadingPitchRoll(
+      Cesium.Math.toRadians(p.heading),
+      Cesium.Math.toRadians(p.pitch),
+      Cesium.Math.toRadians(p.roll)
+    );
+    return Cesium.Transforms.headingPitchRollToFixedFrame(
+      position, hpr, Cesium.Ellipsoid.WGS84, Cesium.Transforms.eastNorthUpToFixedFrame
+    );
+  }
+
+  function applyPlacement() {
+    const p = placement();
+    if (model) {
+      model.modelMatrix = makeModelMatrix(p);
+      model.scale = p.scale;
+      viewer.scene.requestRender();
+    }
+    return p;
+  }
+
+  $("modelFile").addEventListener("change", async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (model) {
+      viewer.scene.primitives.remove(model);
+      model = null;
+    }
+    if (modelUrl) URL.revokeObjectURL(modelUrl);
+    selectedFile = file;
+    modelUrl = URL.createObjectURL(file);
+    status("Loading " + file.name + " …");
+    $("glbBtn").disabled = true;
+    $("jsonBtn").disabled = true;
+    try {
+      const p = placement();
+      const loaded = await Cesium.Model.fromGltfAsync({
+        url: modelUrl,
+        modelMatrix: makeModelMatrix(p),
+        scale: p.scale,
+        minimumPixelSize: 0,
+        maximumScale: 20000
+      });
+      model = viewer.scene.primitives.add(loaded);
+      viewer.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(p.longitude, p.latitude, Math.max(1200, Math.abs(p.elevation) + 1200)),
+        duration: 1.5
+      });
+      $("glbBtn").disabled = false;
+      $("jsonBtn").disabled = false;
+      status("Loaded " + file.name + ". Adjust the placement fields and select Apply placement.");
+    } catch (error) {
+      status("Model load failed: " + (error && error.message ? error.message : error));
+      if (modelUrl) { URL.revokeObjectURL(modelUrl); modelUrl = null; }
+    }
+  });
+
+  $("applyBtn").addEventListener("click", () => {
+    try {
+      applyPlacement();
+      status(model ? "Placement applied to the preview." : "Placement values updated. Load a GLB to preview it.");
+    } catch (error) { status(error.message); }
+  });
+
+  viewer.canvas.addEventListener("click", (event) => {
+    const rect = viewer.canvas.getBoundingClientRect();
+    const position = new Cesium.Cartesian2(event.clientX - rect.left, event.clientY - rect.top);
+    const ray = viewer.camera.getPickRay(position);
+    const cartesian = ray && viewer.scene.globe.pick(ray, viewer.scene);
+    if (!cartesian) return;
+    const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
+    $("lat").value = Cesium.Math.toDegrees(cartographic.latitude).toFixed(6);
+    $("lon").value = Cesium.Math.toDegrees(cartographic.longitude).toFixed(6);
+    try { applyPlacement(); status("Globe position selected and applied."); }
+    catch (error) { status(error.message); }
+  });
+
+  $("glbBtn").addEventListener("click", () => {
+    if (!selectedFile) return;
+    const url = URL.createObjectURL(selectedFile);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = selectedFile.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  $("jsonBtn").addEventListener("click", () => {
+    if (!selectedFile) return;
+    try {
+      const p = applyPlacement();
+      const data = {
+        schema: "vm3d-model-positioner/1.0",
+        sourceFile: selectedFile.name,
+        horizontalCoordinateSystem: "WGS 84 (EPSG:4326)",
+        verticalReference: "WGS 84 ellipsoidal height",\n        modelOriginAssumption: "The GLB model origin (0,0,0) is the intended insertion point; adjust the source model origin before using the ArcGIS Pro SLPK script if this is not true.",
+        placement: {
+          latitudeDegrees: p.latitude,
+          longitudeDegrees: p.longitude,
+          ellipsoidalHeightMetres: p.elevation,
+          headingDegrees: p.heading,
+          pitchDegrees: p.pitch,
+          rollDegrees: p.roll,
+          uniformScale: p.scale
+        },
+        arcgisPro: {
+          sidecarAppliedAutomatically: false,
+          note: "This JSON does not georeference or modify the GLB. ArcGIS Pro does not automatically apply this sidecar. Establish the GLB local origin and axis convention, then calculate the required translation and rotation in the target workflow. Do not use latitude/longitude as XY offsets. Verify placement before creating an SLPK."
+        }
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = selectedFile.name.replace(/\.glb$/i, "") + "_placement.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status("Placement JSON exported. Remember: it is a sidecar, not embedded georeferencing.");
+    } catch (error) { status(error.message); }
+  });
+
+  window.addEventListener("beforeunload", () => {
+    if (modelUrl) URL.revokeObjectURL(modelUrl);
+    viewer.destroy();
+  });
+})();
+</script>
+</body>
+</html>
